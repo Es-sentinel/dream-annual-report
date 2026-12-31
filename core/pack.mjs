@@ -16,6 +16,7 @@ const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028|\
 export function pack({ html, js, art, numbers, story, models }) {
   const code = `import * as THREE from 'three';\nimport { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';\nconst __m = {};\n${['look', 'paint', 'stage', 'main'].map((n) => wrap(n, js[n])).join('\n')}`;
   html = html.replace(/<meta name="description"[^>]*>\n<!-- 分享卡片[\s\S]*?<!-- \/分享卡片 -->\n/, '');      // 样例页开头那段分享卡片（标题、说明、封面图的地址）是给公开的样例页用的，各人自己的报告里不带
+  html = html.replace(/<!-- 样例页的按钮[\s\S]*?<!-- \/样例页的按钮 -->\n/, '');      // 样例页右上角去仓库的按钮也不带
   const head = html.indexOf('<script type="importmap">'), tail = html.lastIndexOf('</body>'); if (head < 0 || tail < 0) throw new Error('index.html 的样子变了，找不到要换掉的那一段');
   let out = html.slice(0, html.lastIndexOf('<!--', head)) + `<script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/" } }

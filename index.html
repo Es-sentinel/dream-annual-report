@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hans" data-v="r26">
+<html lang="zh-Hans" data-v="r28">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -53,6 +53,10 @@
   .still #bar * { transition: none; animation: none; }
   #chap { position: absolute; left: 22px; top: calc(var(--top) + 36px); font-size: 12.5px; letter-spacing: .14em; color: var(--ink2); transition: opacity .4s; }
   [data-go], [data-tip] { cursor: pointer; }      /* 苹果浏览器：不是按钮的东西，要标成可点才收得到点击 */
+  /* 样例页右上角去仓库的按钮：一直都在，压在翻页的那一层上面（点它不翻页）。各人自己的报告里没有这个按钮 */
+  #repo { position: fixed; z-index: 5; right: 16px; top: calc(var(--top) + 34px); padding: 3px 11px 4px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); font-size: 12px; letter-spacing: .08em; text-decoration: none; }
+  #repo:active { transform: scale(.96); }
+  #repo::after { content: ""; position: absolute; inset: -10px -12px; }      /* 看着小，好点的范围放大一圈 */
   #tip { position: absolute; padding: 5px 10px 6px; background: var(--ink); color: var(--paper); font-size: 12.5px; border-radius: 3px; transform: translate(-50%, -130%); white-space: nowrap; opacity: 0; transition: opacity .2s; }
   #tip.on { opacity: 1; }
 
@@ -322,6 +326,9 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="ui"><div id="pages"></div><div id="bar"></div><div id="chap"></div><div id="tip"></div></div>
+<!-- 样例页的按钮：去仓库。打包成各人自己的报告时这一段会去掉（core/pack.mjs） -->
+<a id="repo" href="https://github.com/Saekisui/dream-annual-report" target="_blank" rel="noopener">GitHub ↗</a>
+<!-- /样例页的按钮 -->
 <div id="veil">翻账本</div>
 
 <!-- 版本号（?v=…）：手机隔着 Cloudflare 会把 js 存四个小时。js/ 或 data/ 里任何一个文件改了，就把这一页里所有的版本号（连最上面 html 的 data-v）整个换一个 -->
@@ -329,10 +336,10 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/",
-  "./js/main.js": "./js/main.js?v=r26",
-  "./js/stage.js": "./js/stage.js?v=r26",
-  "./js/look.js": "./js/look.js?v=r26",
-  "./js/paint.js": "./js/paint.js?v=r26"
+  "./js/main.js": "./js/main.js?v=r28",
+  "./js/stage.js": "./js/stage.js?v=r28",
+  "./js/look.js": "./js/look.js?v=r28",
+  "./js/paint.js": "./js/paint.js?v=r28"
 } }
 </script>
 <script type="module">import './js/main.js';</script>

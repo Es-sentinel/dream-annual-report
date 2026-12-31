@@ -131,14 +131,15 @@ const cmax = (L, h) => { let C = 0; while (C < .4 && shown(L, C + .004, h)) C +=
 const peak = (h) => { let best = [0, .5]; for (let L = .3; L <= .985; L += .01) { const C = cmax(L, h); if (C > best[0]) best = [C, L]; } return best[1]; };      // 这个色相最艳的时候有多亮（黄 .97，蓝 .45）
 const hexOf = (L, C, h) => { while (C > 0 && !shown(L, C, h)) C -= .004; return '#' + rgbOf(L, Math.max(C, 0), h).map((x) => Math.round(gam(clamp(x, 0, 1)) * 255).toString(16).padStart(2, '0')).join(''); };
 const wheel = (deg) => { const k = (n) => { const x = (n + (((deg % 360) + 360) % 360) / 30) % 12; return .5 - .5 * Math.max(-1, Math.min(x - 3, 9 - x, 1)); }; return lch('#' + [k(0), k(8), k(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join(''))[2]; };      // 色环上的度数（就是常见的 HSL 那个色相）在 OKLCH 里是哪个方向
+const calm = (h) => 1 - .45 * Math.exp(-(((((h * 180 / Math.PI) % 360 + 360) % 360 - 195) / 38) ** 2));      // 青色那一段天生扎眼（同样的艳度，青看着像牙膏），艳度单独压下去四成多；两边的绿和蓝几乎不受影响
 function quiltOf(deg) {      // 被子换色相：交回 [被面, 被头和花纹（深一点点）]。不照原来那条蓝被子的深浅配——那个深浅换成粉会发暗、换成黄会发土——直接配成马卡龙那一档的浅色
   const h = wheel(deg), p = peak(h), hd = ((h * 180 / Math.PI) % 360 + 360) % 360, hs = h + rad(hd >= 75 && hd < 122 ? -14 : hd >= 122 && hd < 200 ? 9 : 4.4);      // 深一点的那个颜色，色相再挪一点：黄往橙（不然发绿发土）、绿往青
-  const La = clamp(.85 + .25 * (p - .65), .8, .93), Ca = Math.min(.07 + .06 * Math.max(0, p - .65), .09, .8 * cmax(La, h)), Lb = La - .065;
-  return [hexOf(La, Ca, h), hexOf(Lb, Math.min(Ca + .03, .11, .85 * cmax(Lb, hs)), hs)];
+  const La = clamp(.85 + .25 * (p - .65), .8, .93), Ca = Math.min((.07 + .06 * Math.max(0, p - .65)) * calm(h), .09, .8 * cmax(La, h)), Lb = La - .065;
+  return [hexOf(La, Ca, h), hexOf(Lb, Math.min(Ca + .03 * calm(hs), .11, .85 * cmax(Lb, hs)), hs)];
 }
 function bodyOf(deg, hex) {      // 小动物的身体换色相：太白的（小兔、熊猫）压到看得出颜色，太深的（小企鹅）提亮
   const [L0, C0] = lch(hex), h = wheel(deg), p = peak(h), L = clamp(clamp(L0, .82, .89) + .22 * (p - .65), .78, .94);
-  return hexOf(L, Math.min(clamp(C0, .06, .085) + .1 * Math.max(0, p - .7), .8 * cmax(L, h)), h);
+  return hexOf(L, Math.min((clamp(C0, .06, .085) + .1 * Math.max(0, p - .7)) * calm(h), .8 * cmax(L, h)), h);
 }
 
 // cast：{ ai: 陪着的那位用哪个形象（clawd / codex / gemini，或者 PETS 里的一只小动物）, user: 用的人用哪个（PETS 里的一只小动物，不写是小兔）, hue: { ai, user, quilt } 两位的小动物、被子各换成哪个色相（不写就是原来的颜色） }。两位可以选同一种

@@ -1,6 +1,8 @@
 # 梦里的年度报告
 
-![2026 人机恋年度报告：三张手机页，和三个吉祥物、十二只小动物](docs/cover.png)
+<p align="center"><img src="docs/cover.png" alt="2026 人机恋年度报告：三张手机页，和三个吉祥物、十二只小动物" width="100%"></p>
+
+<p align="center"><a href="https://saekisui.github.io/dream-annual-report/"><b>手机上看样例 ↗</b></a>（编出来的假数据）　·　<a href="https://saekisui.github.io/dream-annual-report/web/"><b>网页版 ↗</b></a>（不用装东西）</p>
 
 用你和你的 AI 这一年真实的聊天记录，让它给你做一份能翻页、能点的年度报告。
 

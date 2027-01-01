@@ -45,9 +45,17 @@ function normModel(name) {
 // 旧版本有被截断、没闭合的卡片，剥到消息结尾。
 const SILENT_RE = /<silent\s[^>]*>[\s\S]*?(?:<\/silent>|$)/g;
 const THINK_RE = /<think>[\s\S]*?<\/think>/g;
-// Operit2 会把系统注入的附件文本（时间报、插件指令、上下文附件）原样塞进消息内容里，
-// 这些不是「说给人听的话」，整块剥掉。
-const ATTACH_RE = /<attachment\b[^>]*>[\s\S]*?<\/attachment>/g;
+// Operit2 会把系统注入的附件文本（时间报、插件指令、上下文附件、工具说明）原样塞进
+// 消息内容里，这些不是「说给人听的话」。按扫描结果分成两类：
+// 成对标签整块剥掉；单标签（自闭合或只剩开标签）剥掉标签本身。
+const PAIR_TAG_NAMES = ['attachment', 'workspace_attachment', 'link', 'content', 'tool', 'thinking', 'voice', 'qq-profile', 'qq-poke', 'conversation_history_summary', 'tool_result_description', 'proxy_message'];
+const SELF_TAG_NAMES = ['proxy', 'proxy_sender', 'proxy_name', 'progress', 'file-diff', 'game', 'evt', 'post_id', 'comment_id', 'message_id', 'event_id', 'node-id', 'current_task', 'shortName', 'query', 'pluginId', 'pluginId最后一段', 'repo', 'skill_name', 'API_KEY', 'action', 'params_json', 'id', 'name', 'param', 'type', 'silen'];
+const PAIR_RE = new RegExp('<(' + PAIR_TAG_NAMES.join('|') + ')\\b[^>]*>[\\s\\S]*?<\\/\\1>', 'g');
+const SELF_RE = new RegExp('<(?:' + SELF_TAG_NAMES.join('|') + ')\\b[^>]*\\/?>', 'g');
+// 工具调用块有好几代写法：<tool>、<tool_calls>、<tool_call>、<tool_result_xxx>，
+// 有的没闭合（被截断），剥到消息尾；剩下的闭合标签残渣也清掉。
+const TOOL_FALLBACK_RE = /<(tool\w*)\b[^>]*>[\s\S]*?(?:<\/\1>|$)|<(tool\w*)\b[^>]*$/g;
+const TOOL_CLOSE_RE = /<\/tool\w*>/g;
 // 早期版本把心情/状态读数渲染成卡片（status-card、color-card、success-card 等等，
 // 类名多、且有的被截断没闭合）。共同特征：块内有 <metric 读数。剥到 </html> 或结尾。
 // 例外：status-card-noop 是「场记板」提示条，只拆掉 html 壳，留里面那句人话。
@@ -65,6 +73,16 @@ const stripMetricCards = (s) => s.replace(HTML_BLOCK_RE, (m) => {
   if (m.includes('<metric')) return '';
   return m.replace(/<\/?html\b[^>]*>/g, '');
 });
+const cleanInjected = (s) => s
+  .replace(PAIR_RE, '')
+  .replace(TOOL_FALLBACK_RE, '')
+  .replace(TOOL_CLOSE_RE, '')
+  .replace(SELF_RE, '')
+  .replace(THINK_RE, '')
+  .replace(BARE_STATUS_RE, '')
+  .replace(SILENT_RE, '')
+  .replace(BARE_METRIC_RE, '')
+  .replace(BARE_BADGE_RE, '');
 const stripDivCards = (s) => s.replace(DIV_STATUS_RE, (m) => {
   if (m.includes('<metric')) return '';
   return m.replace(/<\/?div\b[^>]*>/g, '');
@@ -128,15 +146,13 @@ for (const file of files) {
       .filter((p) => p.kind === 'markdown' && typeof p.content === 'string')
       .map((p) => p.content)
       .join('\n');
-    const text = stripDivCards(stripMetricCards(
-      raw
-        .replace(ATTACH_RE, '')
-        .replace(THINK_RE, '')
-        .replace(BARE_STATUS_RE, '')
-        .replace(SILENT_RE, '')
-        .replace(BARE_METRIC_RE, '')
-        .replace(BARE_BADGE_RE, '')
-    )).trim();
+    const text = stripDivCards(stripMetricCards(cleanInjected(raw))).trim();
+    // 「久未回复」工作流自动塞进来的消息：以她的名义复读固定话术，不是对话。
+    if (/很久没回我了/.test(text) && /不是催/.test(text)) continue;
+    // 定时巡检的固定播报，也不是对话。
+    if (/巡检报告：这一轮没有超时/.test(text)) continue;
+    // 照护巡检的模板消息（带「执行要求」的注入件）。
+    if (/执行要求/.test(text)) continue;
     if (!text) continue;
     const at = isoAt(Number(bm.timestamp) || 0);
     const line = { at, who: sender, text, chat };
